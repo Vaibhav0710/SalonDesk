@@ -1,0 +1,38 @@
+# Settings come from environment variables. Values without a default stop startup when missing.
+spring:
+  application:
+    name: salondesk
+  config:
+    # For local runs: also read backend/.env (KEY=value lines, git-ignored) if it exists.
+    # "[.properties]" tells Spring to read that file as a .properties file.
+    import: "optional:file:.env[.properties]"
+  datasource:
+    url: ${SALONDESK_DB_URL}
+    username: ${SALONDESK_DB_USER}
+    password: ${SALONDESK_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: 8095
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+salondesk:
+  admin-email: ${SALONDESK_ADMIN_EMAIL:}
+  admin-initial-password: ${SALONDESK_ADMIN_INITIAL_PASSWORD:}
+  allowed-origins: ${SALONDESK_ALLOWED_ORIGINS:}
