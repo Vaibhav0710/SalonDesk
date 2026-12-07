@@ -1,1 +1,1 @@
-# SaloonDesk
+# SalonDesk
