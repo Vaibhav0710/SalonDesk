@@ -1,0 +1,15 @@
+# Secrets
+.env
+*.env
+!.env.example
+
+# Build output
+target/
+dist/
+node_modules/
+coverage/
+
+# IDE
+.idea/
+.vscode/
+*.iml
