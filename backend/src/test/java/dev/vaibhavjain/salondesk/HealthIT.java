@@ -19,7 +19,8 @@ class HealthIT extends PostgresIT {
 
     @Test
     void otherActuatorEndpointsAreHidden() throws Exception {
-        mockMvc.perform(get("/actuator/env")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/actuator/beans")).andExpect(status().isNotFound());
+        // Not exposed, and also refused by default-deny security before Spring even looks for them.
+        mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator/beans")).andExpect(status().isUnauthorized());
     }
 }
