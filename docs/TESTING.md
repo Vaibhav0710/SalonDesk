@@ -1,7 +1,8 @@
 # Testing: SalonDesk
 
-Status 2026-12-08: 46 tests green (13 unit: `SalonDeskPropertiesTest` 3, `PaiseTest` 6, `LoginRateLimiterTest` 4;
-33 integration: `HealthIT` 2, `SchemaIT` 9, `GlobalExceptionHandlerIT` 6, `AuthIT` 14, `LoginFlowIT` 2).
+Status 2026-12-08: 56 tests green (15 unit: `SalonDeskPropertiesTest` 3, `PaiseTest` 6, `LoginRateLimiterTest` 4,
+`TenantContextTest` 2; 41 integration: `HealthIT` 2, `SchemaIT` 9, `GlobalExceptionHandlerIT` 6, `AuthIT` 14,
+`LoginFlowIT` 2, `AdminSalonIT` 8).
 Docker Desktop must be running for `*IT` tests; the first run pulls `postgres:16-alpine` (about 2 min).
 
 ## Stack
@@ -60,6 +61,9 @@ Docker Desktop must be running for `*IT` tests; the first run pulls `postgres:16
 - One exception: `LoginFlowIT` uses real HTTP on a random port, because MockMvc's `csrf()` helper skips the real
   CSRF check and MockMvc does not apply the session cookie settings. Keep anything about the CSRF flow or cookie
   flags there.
+- Start each integration test with `resetDatabase()` (empty tables + the platform admin) and log in through
+  `testUsers()`: `loginAsAdmin()`, `loginAsNewOwner("slug")` or `login(email, password)`. Each returns the
+  `SESSION` cookie to pass with `.cookie(...)`.
 - A time-based rule is tested with `MutableClock` (in `platform/testsupport`), never with sleeps.
 - Keep tests plain and readable: no clever helpers when a few clear lines will do.
 

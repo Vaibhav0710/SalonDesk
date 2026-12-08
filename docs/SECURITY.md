@@ -34,6 +34,9 @@ Date: 2026-12-08 · Status: login, sessions, CSRF, roles and login rate limit bu
 - The platform admin is created at first start from `SALONDESK_ADMIN_EMAIL` / `SALONDESK_ADMIN_INITIAL_PASSWORD`
   if no account with that email exists; changing the env var later does not change an existing account.
 - Role and salon come from `salon_member` at login and stay in the session until logout.
+- New owner (and later staff) logins get a 14-character random temporary password (`SecureRandom`, no look-alike
+  characters). It is shown once in the API response for the admin to hand over, stored only as a BCrypt hash, and
+  must be changed at first login.
 - Customers have no accounts. Their manage link carries a random 32-byte token; only its SHA-256 hash is stored.
 
 ## Authorization
@@ -46,7 +49,8 @@ Date: 2026-12-08 · Status: login, sessions, CSRF, roles and login rate limit bu
 | `/api/admin/**` | `platform_admin` users only |
 | Anything else | Denied (default deny) |
 
-- **Tenant isolation:** the salon id comes from the session's `salon_member` row, never from the URL or body.
+- **Tenant isolation:** the salon id comes from the session's `salon_member` row (`TenantContext.salonId()`),
+  never from the URL or body.
   Every query on salon data filters by it. Cross-salon access returns 404 (not 403, so ids are not confirmed).
 - Status changes follow an allowed-transition table (e.g. `COMPLETED` cannot go back to `PENDING`).
 - A `SUSPENDED` salon's public page and owner login are blocked.

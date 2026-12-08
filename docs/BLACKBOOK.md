@@ -44,6 +44,17 @@ constraints and range types; India Digital Personal Data Protection Act 2023.
 
 ## Part 2: Log (newest first)
 
+### 2026-12-08: Task 5 done: salon setup by the platform admin (FR1)
+- `POST /api/admin/salons` creates the salon, the owner's login (temporary password shown once) and the
+  `salon_member` link in one transaction. Duplicate link → 409 `SLUG_TAKEN`, used email → 409 `EMAIL_TAKEN`,
+  unknown timezone → 400 `INVALID_TIMEZONE`; checks run before anything is saved.
+- `TenantContext` gives every later owner/staff endpoint the salon id from the session.
+- Decision: account creation lives in the shared `AccountService`, so salon setup and staff logins use one path.
+- Known limit: two admins creating the same link at the same instant would get a 500 from the unique constraint
+  instead of a 409. Only one admin exists, so this is accepted for now.
+- Verified: 56 tests green; the app starts on local Postgres 18 with the new entity mappings and refuses the
+  endpoint without login (401) and for an admin who has not changed the first password (403).
+
 ### 2026-12-08: Task 4 done: login, sessions, CSRF, admin bootstrap
 - Session login (`/api/auth/login`, `/me`, `/password`, `/logout`, `/csrf`) with sessions stored in Postgres
   (Spring Session JDBC). Session cookie `Secure; HttpOnly; SameSite=Lax`, 12 h idle timeout, new session id at login
