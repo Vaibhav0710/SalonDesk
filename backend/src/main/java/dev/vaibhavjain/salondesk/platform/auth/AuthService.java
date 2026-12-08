@@ -1,7 +1,6 @@
 package dev.vaibhavjain.salondesk.platform.auth;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -9,12 +8,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import dev.vaibhavjain.salondesk.platform.auth.AppUserRepository.Membership;
 import dev.vaibhavjain.salondesk.platform.auth.dto.ChangePasswordRequest;
 import dev.vaibhavjain.salondesk.platform.auth.dto.LoginRequest;
 import dev.vaibhavjain.salondesk.platform.auth.dto.MeResponse;
 import dev.vaibhavjain.salondesk.platform.error.ApiException;
 import dev.vaibhavjain.salondesk.platform.error.NotFoundException;
+import dev.vaibhavjain.salondesk.platform.tenant.SalonMember;
+import dev.vaibhavjain.salondesk.platform.tenant.SalonMemberRepository;
 
 /** Checks passwords and builds the session user. Sessions themselves are handled in AuthController. */
 @Service
@@ -24,13 +24,16 @@ public class AuthService {
     private static final int BCRYPT_MAX_BYTES = 72;
 
     private final AppUserRepository users;
+    private final SalonMemberRepository members;
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiter rateLimiter;
     /** Compared against when the email is unknown, so both cases take the same time. */
     private final String unknownUserHash;
 
-    public AuthService(AppUserRepository users, PasswordEncoder passwordEncoder, LoginRateLimiter rateLimiter) {
+    public AuthService(AppUserRepository users, SalonMemberRepository members, PasswordEncoder passwordEncoder,
+            LoginRateLimiter rateLimiter) {
         this.users = users;
+        this.members = members;
         this.passwordEncoder = passwordEncoder;
         this.rateLimiter = rateLimiter;
         this.unknownUserHash = passwordEncoder.encode("unknown-user-placeholder");
@@ -38,7 +41,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public CurrentUser login(LoginRequest request) {
-        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        String email = AccountService.normalizeEmail(request.email());
         if (!rateLimiter.tryAcquire(email)) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS",
                     "Too many login attempts. Please try again in 15 minutes.");
@@ -54,11 +57,11 @@ public class AuthService {
     @Transactional(readOnly = true)
     public MeResponse me(UUID userId) {
         AppUser user = users.findById(userId).orElseThrow(() -> new NotFoundException("User"));
-        Membership membership = users.findMembership(userId).orElse(null);
+        SalonMember membership = members.findByUserId(userId).orElse(null);
         return new MeResponse(user.getId(), user.getEmail(), user.getFullName(), user.isPlatformAdmin(),
                 user.isMustChangePassword(),
                 membership == null ? null : membership.getSalonId(),
-                membership == null ? null : membership.getRole());
+                membership == null ? null : membership.getRole().name());
     }
 
     @Transactional
@@ -88,9 +91,9 @@ public class AuthService {
     }
 
     private CurrentUser toCurrentUser(AppUser user) {
-        Membership membership = users.findMembership(user.getId()).orElse(null);
+        SalonMember membership = members.findByUserId(user.getId()).orElse(null);
         return new CurrentUser(user.getId(), user.getEmail(), user.isPlatformAdmin(), user.isMustChangePassword(),
                 membership == null ? null : membership.getSalonId(),
-                membership == null ? null : membership.getRole());
+                membership == null ? null : membership.getRole().name());
     }
 }

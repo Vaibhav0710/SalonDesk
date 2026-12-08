@@ -1,7 +1,5 @@
 package dev.vaibhavjain.salondesk.platform.auth;
 
-import java.util.Locale;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -35,7 +33,7 @@ public class AdminBootstrap implements ApplicationRunner {
 
     @Transactional
     public void createAdminIfMissing() {
-        String email = properties.adminEmail().trim().toLowerCase(Locale.ROOT);
+        String email = AccountService.normalizeEmail(properties.adminEmail());
         if (users.existsByEmail(email)) {
             return;
         }

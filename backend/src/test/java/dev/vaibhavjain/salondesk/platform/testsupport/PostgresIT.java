@@ -11,6 +11,9 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import dev.vaibhavjain.salondesk.platform.auth.AdminBootstrap;
+import dev.vaibhavjain.salondesk.salon.SalonSetupService;
+
 /**
  * Base class for integration tests: the full app with MockMvc, on one real Postgres container
  * shared by all test classes. Call {@link #truncateAll()} to start a test with empty tables.
@@ -31,6 +34,12 @@ public abstract class PostgresIT {
     @Autowired
     protected JdbcTemplate jdbc;
 
+    @Autowired
+    private AdminBootstrap adminBootstrap;
+
+    @Autowired
+    private SalonSetupService salonSetupService;
+
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
@@ -39,6 +48,16 @@ public abstract class PostgresIT {
         registry.add("salondesk.admin-email", () -> "admin@salondesk.test");
         registry.add("salondesk.admin-initial-password", () -> "test-admin-password");
         registry.add("salondesk.allowed-origins", () -> "http://localhost:5173");
+    }
+
+    /** Empty tables plus the platform admin account, like a fresh install. */
+    protected void resetDatabase() {
+        truncateAll();
+        adminBootstrap.createAdminIfMissing();
+    }
+
+    protected TestUsers testUsers() {
+        return new TestUsers(mockMvc, jdbc, salonSetupService);
     }
 
     /** Empties every application table (keeps Flyway's history table). */

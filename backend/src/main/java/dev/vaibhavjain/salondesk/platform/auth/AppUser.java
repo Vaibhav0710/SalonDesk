@@ -64,6 +64,18 @@ public class AppUser {
         return user;
     }
 
+    /** A salon owner or staff login with a temporary password that must be changed at first login. */
+    public static AppUser newSalonUser(String email, String passwordHash, String fullName) {
+        AppUser user = new AppUser();
+        user.email = email;
+        user.passwordHash = passwordHash;
+        user.fullName = fullName;
+        user.mustChangePassword = true;
+        user.platformAdmin = false;
+        user.enabled = true;
+        return user;
+    }
+
     /** Sets a password the user chose themselves, so they no longer have to change it. */
     public void changePassword(String newPasswordHash) {
         this.passwordHash = newPasswordHash;

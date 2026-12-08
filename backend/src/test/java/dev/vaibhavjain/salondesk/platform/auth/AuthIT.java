@@ -132,8 +132,8 @@ class AuthIT extends PostgresIT {
 
         mockMvc.perform(get("/api/auth/me").cookie(session))
                 .andExpect(jsonPath("$.mustChangePassword").value(false));
-        // The admin path is no longer blocked; nothing is mapped there yet, so it is a plain 404.
-        mockMvc.perform(get("/api/admin/salons").cookie(session)).andExpect(status().isNotFound());
+        // Admin paths are no longer blocked; nothing is mapped at this one, so it is a plain 404.
+        mockMvc.perform(get("/api/admin/no-such-page").cookie(session)).andExpect(status().isNotFound());
         login(ADMIN_EMAIL, "a-new-long-password").andExpect(status().isOk());
     }
 
