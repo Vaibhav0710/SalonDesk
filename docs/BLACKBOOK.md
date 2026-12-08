@@ -44,6 +44,16 @@ constraints and range types; India Digital Personal Data Protection Act 2023.
 
 ## Part 2: Log (newest first)
 
+### 2026-12-08: Task 2 done: database schema
+- `V1__core_schema.sql`: all 11 tables from DATABASE.md, CHECK rules for phone, slug, price, duration and
+  statuses, and the `booking_no_overlap` exclusion constraint (`btree_gist`).
+- Decision: composite foreign keys (`staff (id, salon_id)`, `customer (id, salon_id)`) so the database itself
+  refuses a booking that mixes salons. Small cost, strong guarantee for tenant isolation.
+- `V2__spring_session.sql` copied unchanged from the spring-session-jdbc 4.2.0 jar, so it matches the library.
+- Verified: 9 `SchemaIT` tests on Postgres 16 (overlap rejected, back-to-back allowed, cancelled/expired free the
+  slot, cross-salon stylist rejected); both migrations applied to the local Postgres 18 database and the app
+  started healthy. Local DB: schema `salondesk`, login `salondesk_app`, secrets only in `backend/.env`.
+
 ### 2026-12-08: Simplified Task 1 code (Vaibhav's rule: standard, simple, easy to understand)
 - JaCoCo: one execution with the four standard goals instead of a custom merge setup (two reports now:
   `jacoco/` unit, `jacoco-it/` integration).

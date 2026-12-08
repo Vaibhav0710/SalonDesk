@@ -1,6 +1,6 @@
 # Database: SalonDesk
 
-Date: 2026-12-08 · Status: designed, migrations not written yet
+Date: 2026-12-08 · Status: V1 (core schema) and V2 (sessions) written and applied locally
 
 ## Engine and connection
 
@@ -9,7 +9,7 @@ Date: 2026-12-08 · Status: designed, migrations not written yet
   login (not the app login)
   creates schema `salondesk` and the app login `salondesk_app` (USAGE, CREATE on that schema only,
   `search_path salondesk`); `btree_gist` is created by that setup login in schema `salondesk` before the first migration.
-  **Status 2026-12-08: the database is not created yet** (needs Vaibhav in pgAdmin).
+  Set up 2026-12-08; migrations V1 and V2 applied.
 - Hosted (from week 4): Neon or Supabase Postgres. Both support the `btree_gist` extension we need.
 - Connection comes only from env vars: `SALONDESK_DB_URL`, `SALONDESK_DB_USER`, `SALONDESK_DB_PASSWORD`.
 - Tests use a throwaway Postgres container (Testcontainers), never the dev database.
@@ -63,7 +63,8 @@ ALTER TABLE booking ADD CONSTRAINT booking_time_order CHECK (starts_at < ends_at
 ## Relations
 
 `salon` 1–n `staff`, `service`, `customer`, `booking`, `salon_member` · `staff` n–n `service` via `staff_service` ·
-`staff` 1–n `working_hours`, `staff_time_off`, `booking` · `booking` 1–n `booking_item` · `app_user` 1–1
+`staff` 1–n `working_hours`, `staff_time_off`, `booking` · `booking` 1–n `booking_item`. Composite foreign keys `booking_staff_same_salon` and
+`booking_customer_same_salon` make the database reject a booking whose stylist or customer belongs to another salon · `app_user` 1–1
 `salon_member` (v1).
 
 ## Indexes worth knowing

@@ -6,8 +6,8 @@ Each salon gets its own booking link where customers pick a service, a stylist a
 phone. The owner runs the day from one calendar: walk-ins, confirmations, done / no-show, one-tap WhatsApp
 reminders and simple revenue reports.
 
-> **Status: in development.** Week 1 of about 5. The backend skeleton is done; booking features are being built
-> now. See [Progress](#progress).
+> **Status: in development.** Week 1 of about 5. The backend skeleton and database schema are done; login and
+> salon setup are being built now. See [Progress](#progress).
 
 ## Why
 
@@ -116,8 +116,8 @@ docs/                   product, architecture, database, security, design, style
 |---|---|
 | Product, architecture and project docs | ✅ Done |
 | Backend skeleton: config that fails fast, health check, test setup | ✅ Done |
-| Database schema with no-double-booking constraint | ⏳ Next |
-| Login, salon setup, services, staff schedules | Planned (week 1) |
+| Database schema with no-double-booking constraint | ✅ Done |
+| Login, salon setup, services, staff schedules | ⏳ Next (week 1) |
 | Availability engine, booking API, public booking page | Planned (week 2) |
 | Owner calendar, WhatsApp buttons, reports | Planned (week 3) |
 | Deployment and demo salon | Planned (week 4) |
