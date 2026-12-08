@@ -1,6 +1,6 @@
 # Security: SalonDesk
 
-Date: 2026-12-08 · Status: designed, not built
+Date: 2026-12-08 · Status: login, sessions, CSRF, roles and login rate limit built (Task 4); the rest designed
 
 ## Secrets
 
@@ -20,8 +20,20 @@ Date: 2026-12-08 · Status: designed, not built
   `DelegatingPasswordEncoder`). Minimum password length 10.
 - Server-side sessions in Postgres (Spring Session JDBC). Cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, 12 h idle
   timeout. Session id changes at login.
-- CSRF protection on for all state-changing owner endpoints (cookie-to-header token for the SPA).
-- Login rate limit: 5 failed tries per email per 15 min and per IP, then a wait.
+- CSRF protection on for every POST/PUT/PATCH/DELETE, login included. The token sits in an HttpOnly `XSRF-TOKEN`
+  cookie; the web app reads the same value from `GET /api/auth/csrf` and sends it in the `X-XSRF-TOKEN` header
+  (the web app is on another subdomain, so it cannot read the API's cookie).
+- Login rate limit: 5 tries per email per 15 min (a successful login resets it), kept in memory
+  (`LoginRateLimiter`). **Not built yet:** the per-IP limit. It needs the real client IP from the reverse proxy
+  (forwarded headers) first; without that every user would share the proxy's IP and one attacker could lock
+  everyone out. Do it with the deployment work.
+- Wrong password and unknown email give the same answer (`INVALID_CREDENTIALS`) after the same amount of work.
+- A user with a temporary password (`must_change_password`) can only call `/api/auth/me`, `/password`, `/logout`
+  until they change it (`403 PASSWORD_CHANGE_REQUIRED`).
+- The session table stores the user id as the principal name, not the email.
+- The platform admin is created at first start from `SALONDESK_ADMIN_EMAIL` / `SALONDESK_ADMIN_INITIAL_PASSWORD`
+  if no account with that email exists; changing the env var later does not change an existing account.
+- Role and salon come from `salon_member` at login and stay in the session until logout.
 - Customers have no accounts. Their manage link carries a random 32-byte token; only its SHA-256 hash is stored.
 
 ## Authorization

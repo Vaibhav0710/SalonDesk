@@ -54,7 +54,7 @@ with `WHERE id = ? AND salon_id = ?`, check the allowed status change, save.
 
 | Part | Choice |
 |---|---|
-| Backend | Java 21, Spring Boot 4.2.0 (Spring Framework 7; latest GA on 2026-12-08), Spring Web MVC, Spring Security, Spring Session JDBC, Spring Data JPA, Bean Validation, Flyway, Bucket4j (rate limits). Security, sessions and Bucket4j are added in Task 4, when first needed |
+| Backend | Java 21, Spring Boot 4.2.0 (Spring Framework 7; latest GA on 2026-12-08), Spring Web MVC, Spring Security 7.2, Spring Session JDBC, Spring Data JPA, Bean Validation, Flyway. The login rate limit is a small in-memory class (no extra library) |
 | Database | PostgreSQL 16+ (local dev: Postgres 18; hosted: Neon or Supabase Postgres) with `btree_gist` |
 | Frontend | React 18 + Vite + TypeScript, React Router, TanStack Query, plain CSS with design tokens |
 | Tests | JUnit 5, AssertJ, Mockito, Spring Boot Test, Testcontainers 2 (`postgres:16-alpine`), JaCoCo 0.8.16; Vitest + Testing Library |

@@ -1,7 +1,7 @@
 # Testing: SalonDesk
 
-Status 2026-12-08: 26 tests green (9 unit: `SalonDeskPropertiesTest` 3, `PaiseTest` 6; 17 integration: `HealthIT` 2,
-`SchemaIT` 9, `GlobalExceptionHandlerIT` 6).
+Status 2026-12-08: 46 tests green (13 unit: `SalonDeskPropertiesTest` 3, `PaiseTest` 6, `LoginRateLimiterTest` 4;
+33 integration: `HealthIT` 2, `SchemaIT` 9, `GlobalExceptionHandlerIT` 6, `AuthIT` 14, `LoginFlowIT` 2).
 Docker Desktop must be running for `*IT` tests; the first run pulls `postgres:16-alpine` (about 2 min).
 
 ## Stack
@@ -55,7 +55,12 @@ Docker Desktop must be running for `*IT` tests; the first run pulls `postgres:16
 
 ## Rules
 
-- One test style: integration tests extend `PostgresIT` and call the API through `mockMvc`.
+- One test style: integration tests extend `PostgresIT` and call the API through `mockMvc`, with `.with(csrf())`
+  on POST/PUT/PATCH/DELETE.
+- One exception: `LoginFlowIT` uses real HTTP on a random port, because MockMvc's `csrf()` helper skips the real
+  CSRF check and MockMvc does not apply the session cookie settings. Keep anything about the CSRF flow or cookie
+  flags there.
+- A time-based rule is tested with `MutableClock` (in `platform/testsupport`), never with sleeps.
 - Keep tests plain and readable: no clever helpers when a few clear lines will do.
 
 - Tests never touch the dev or production database.

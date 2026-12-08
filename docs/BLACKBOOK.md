@@ -44,6 +44,26 @@ constraints and range types; India Digital Personal Data Protection Act 2023.
 
 ## Part 2: Log (newest first)
 
+### 2026-12-08: Task 4 done: login, sessions, CSRF, admin bootstrap
+- Session login (`/api/auth/login`, `/me`, `/password`, `/logout`, `/csrf`) with sessions stored in Postgres
+  (Spring Session JDBC). Session cookie `Secure; HttpOnly; SameSite=Lax`, 12 h idle timeout, new session id at login
+  and after a password change.
+- Default deny: only `/api/public/**`, login, csrf and health are open; `/api/admin|owner|staff/**` need the role.
+- The first platform admin is created from the env settings and must change the password before doing anything else.
+- **Incident (caught before commit):** with `csrf.spa()` the web app's login would have been refused, because
+  `/api/auth/csrf` returned a masked token while `spa()` expects the raw cookie value in the header. All MockMvc
+  tests passed because `.with(csrf())` skips the real check. Found by logging in to the running app with curl.
+  Fix: plain cookie repository (HttpOnly) + plain request handler. Lesson: test the CSRF flow over real HTTP
+  (`LoginFlowIT`).
+- **Bug (caught by tests):** Spring Session stores the principal's name in a 100-character column; the session user
+  had no name, so its full `toString()` (with the email) was used and did not fit. `CurrentUser` now returns the
+  user id as its name.
+- Decision: login rate limit as a small in-memory class rather than Bucket4j: same rule, one fewer library.
+  Per-IP limit postponed until the reverse proxy passes real client IPs.
+- Verified: 46 tests green; real app on local Postgres 18: CSRF token → login 200 with the right cookie flags,
+  admin path blocked with `PASSWORD_CHANGE_REQUIRED`, session row stores only the user id, no generated default
+  password in the log.
+
 ### 2026-12-08: Task 3 done: money type, error responses, clock
 - `Paise` record: money is whole paise, never negative; `ofRupees("1.234")` is refused instead of rounded.
 - One `GlobalExceptionHandler`: every error is `{ "code", "message" }`. Only messages written for users are sent;
