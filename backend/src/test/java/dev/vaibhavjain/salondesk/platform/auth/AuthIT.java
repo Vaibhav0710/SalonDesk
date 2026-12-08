@@ -145,7 +145,7 @@ class AuthIT extends PostgresIT {
         mockMvc.perform(get("/api/auth/me").cookie(session))
                 .andExpect(jsonPath("$.role").value("OWNER"))
                 .andExpect(jsonPath("$.salonId").value(salonId.toString()));
-        mockMvc.perform(get("/api/owner/salon").cookie(session)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/owner/no-such-page").cookie(session)).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/admin/salons").cookie(session))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));

@@ -13,6 +13,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import dev.vaibhavjain.salondesk.platform.auth.AdminBootstrap;
 import dev.vaibhavjain.salondesk.salon.SalonSetupService;
+import dev.vaibhavjain.salondesk.staff.StaffService;
 
 /**
  * Base class for integration tests: the full app with MockMvc, on one real Postgres container
@@ -40,6 +41,9 @@ public abstract class PostgresIT {
     @Autowired
     private SalonSetupService salonSetupService;
 
+    @Autowired
+    private StaffService staffService;
+
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
@@ -57,7 +61,7 @@ public abstract class PostgresIT {
     }
 
     protected TestUsers testUsers() {
-        return new TestUsers(mockMvc, jdbc, salonSetupService);
+        return new TestUsers(mockMvc, jdbc, salonSetupService, staffService);
     }
 
     /** Empties every application table (keeps Flyway's history table). */

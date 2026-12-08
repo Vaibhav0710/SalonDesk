@@ -92,6 +92,19 @@ public class Salon {
         return salon;
     }
 
+    /** Updates the owner-editable profile and booking settings. */
+    public void updateSettings(String name, String phone, String address, int slotStepMin,
+            int bookingWindowDays, int minNoticeMin, boolean autoConfirm, int pendingExpiryMin) {
+        this.name = name;
+        this.phone = phone;
+        this.address = address;
+        this.slotStepMin = slotStepMin;
+        this.bookingWindowDays = bookingWindowDays;
+        this.minNoticeMin = minNoticeMin;
+        this.autoConfirm = autoConfirm;
+        this.pendingExpiryMin = pendingExpiryMin;
+    }
+
     public UUID getId() {
         return id;
     }

@@ -4,6 +4,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Locale;
+import java.util.UUID;
+
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -11,6 +14,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import dev.vaibhavjain.salondesk.salon.SalonSetupService;
 import dev.vaibhavjain.salondesk.salon.dto.CreateSalonRequest;
 import dev.vaibhavjain.salondesk.salon.dto.SalonCreatedResponse;
+import dev.vaibhavjain.salondesk.staff.StaffService;
+import dev.vaibhavjain.salondesk.staff.dto.StaffLoginRequest;
+import dev.vaibhavjain.salondesk.staff.dto.StaffLoginResponse;
+import dev.vaibhavjain.salondesk.staff.dto.StaffRequest;
+import dev.vaibhavjain.salondesk.staff.dto.StaffResponse;
 import jakarta.servlet.http.Cookie;
 
 /**
@@ -25,11 +33,13 @@ public class TestUsers {
     private final MockMvc mockMvc;
     private final JdbcTemplate jdbc;
     private final SalonSetupService salonSetup;
+    private final StaffService staffService;
 
-    TestUsers(MockMvc mockMvc, JdbcTemplate jdbc, SalonSetupService salonSetup) {
+    TestUsers(MockMvc mockMvc, JdbcTemplate jdbc, SalonSetupService salonSetup, StaffService staffService) {
         this.mockMvc = mockMvc;
         this.jdbc = jdbc;
         this.salonSetup = salonSetup;
+        this.staffService = staffService;
     }
 
     /** The platform admin. Needs the admin account to exist (see PostgresIT.resetDatabase()). */
@@ -44,6 +54,16 @@ public class TestUsers {
         SalonCreatedResponse created = salonSetup.createSalon(new CreateSalonRequest(
                 "Salon " + slug, slug, "9876543210", null, null, email, "Owner " + slug));
         jdbc.update("UPDATE app_user SET must_change_password = false WHERE email = ?", email);
+        return login(email, created.temporaryPassword());
+    }
+
+    /** Creates a stylist and staff login in an existing salon, marks password changed, and logs in. */
+    public Cookie loginAsNewStaff(String salonSlug, String email) throws Exception {
+        UUID salonId = jdbc.queryForObject("SELECT id FROM salon WHERE slug = ?", UUID.class, salonSlug);
+        StaffResponse staff = staffService.create(salonId, new StaffRequest("Staff " + salonSlug, null, true, 0));
+        StaffLoginResponse created = staffService.createLogin(salonId, staff.id(), new StaffLoginRequest(email));
+        jdbc.update("UPDATE app_user SET must_change_password = false WHERE email = ?",
+                email.toLowerCase(Locale.ROOT));
         return login(email, created.temporaryPassword());
     }
 

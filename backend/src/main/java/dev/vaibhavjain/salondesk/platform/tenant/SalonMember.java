@@ -53,6 +53,15 @@ public class SalonMember {
         return member;
     }
 
+    public static SalonMember staff(UUID salonId, UUID userId, UUID staffId) {
+        SalonMember member = new SalonMember();
+        member.salonId = salonId;
+        member.userId = userId;
+        member.role = MemberRole.STAFF;
+        member.staffId = staffId;
+        return member;
+    }
+
     public UUID getSalonId() {
         return salonId;
     }
