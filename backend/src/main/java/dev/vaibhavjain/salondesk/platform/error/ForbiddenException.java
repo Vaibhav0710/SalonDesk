@@ -1,0 +1,11 @@
+package dev.vaibhavjain.salondesk.platform.error;
+
+import org.springframework.http.HttpStatus;
+
+/** The user is logged in but not allowed to do this. */
+public class ForbiddenException extends ApiException {
+
+    public ForbiddenException(String code, String message) {
+        super(HttpStatus.FORBIDDEN, code, message);
+    }
+}
