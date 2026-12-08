@@ -1,0 +1,4 @@
+# Keep LF line endings in the repo and the working copy.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
