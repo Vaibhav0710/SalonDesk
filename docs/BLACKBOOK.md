@@ -44,6 +44,69 @@ constraints and range types; India Digital Personal Data Protection Act 2023.
 
 ## Part 2: Log (newest first)
 
+### 2026-12-09: Review of Tasks 6–9 and end-to-end check
+- Tasks 6–9 were built from a written brief and reviewed before commit: no protected file or security setting was
+  changed, no test was removed or skipped, every owner endpoint loads data by both its id and the session's salon id
+  (other salon → 404) and refuses staff users (403).
+- Re-ran everything from clean: 90 backend tests and 9 frontend tests green, `npm run build` and lint clean. Line
+  coverage from the integration run: `salon` 98.1%, `catalog` 96.9%, `staff` 90.5%.
+- Checked a concern: settings use plain `int`/`boolean` fields, so a request missing `autoConfirm` could have saved
+  `false`. Jackson 3 refuses it with 400 instead. Pinned with
+  `OwnerSalonIT.missingNumberOrYesNoFieldIsRefusedNotDefaulted`.
+- End-to-end in a real browser at 360 px, against a throwaway Postgres (the local database and admin account were
+  left untouched): admin creates a salon over the API, the owner signs in with the temporary password, is sent to
+  change it, adds a ₹1,250 service, deactivates it, signs out and is sent back to login.
+- Known gaps: no browser screen yet for salon settings or staff (API only); week-2 plan not written.
+
+### 2026-12-08: Task 9 done: owner web shell with login, password change and services
+- Scaffolded `frontend/` with Vite + React + TypeScript (`strict: true`), TanStack Query, React Router and CSS
+  modules backed by the `src/styles/tokens.css` design tokens (light and dark mode, 44 px touch targets, 360 px
+  mobile-first layout).
+- `src/api/client.ts` handles the HttpOnly `XSRF-TOKEN` flow by fetching `GET /api/auth/csrf`, sending the token in
+  `X-XSRF-TOKEN` on every mutating call with `credentials: "include"`, retrying once on `CSRF_TOKEN_INVALID`, and
+  refreshing the token after logout.
+- Built `/app/login`, `/app/password` and `/app/services` (create, edit, activate/deactivate, "Inactive" badge), plus
+  route guards for unauthenticated users and `mustChangePassword`. `formatRupees` uses Indian digit grouping and drops
+  `.00`; `formatTime` formats ISO instants in the salon's timezone.
+- Verified: 9 Vitest + Testing Library + MSW tests pass (`format.test.ts` 3, `LoginPage.test.tsx` 2,
+  `ServicesPage.test.tsx` 2, `App.test.tsx` 2); `oxlint` and `tsc -b && vite build` succeed; Vite dev server proxies
+  `/api` to port 8095 cleanly.
+
+### 2026-12-08: Task 8 done: staff, service links, working hours, time off and staff logins (FR4, FR5)
+- Added `staff/` module with `Staff`, `StaffServiceLink`, `WorkingHours`, `TimeOff`, `ScheduleValidator`,
+  `StaffService` and `OwnerStaffController` (`/api/owner/staff/**`).
+- `ScheduleValidator` checks ISO day bounds (1–7), `start < end`, 5-minute boundaries and same-day overlaps while
+  allowing touching blocks (e.g. 10:00–14:00 and 14:00–18:00). `PUT /hours` replaces the week in one transaction;
+  `PUT /services` validates all service ids via `CatalogService.findActiveForSalon` before replacing links.
+- Time off converts `LocalDateTime` inputs using `SalonSettingsService.timezone(salonId)` and stores `Instant` UTC.
+- `POST /api/owner/staff/{id}/login` reuses `AccountService.createWithTemporaryPassword` and creates a `STAFF`
+  `SalonMember` row with `staff_id`, rejecting duplicate logins (`STAFF_HAS_LOGIN`) and used emails (`EMAIL_TAKEN`).
+- Verified: 89 backend tests green (26 unit including `ScheduleValidatorTest` 7; 63 integration including
+  `OwnerStaffIT` 8 covering cross-salon 404s, staff-role 403s, week-2 availability helpers and deactivated-service
+  retention); `staff` combined line coverage 92.6%.
+
+### 2026-12-08: Task 7 done: owner services catalog (FR3)
+- Added `catalog/` module with `ServiceItem` (mapped to `service`), `CatalogService` and `OwnerCatalogController`
+  (`/api/owner/services/**` for list, create, get, update, deactivate, activate; no hard delete).
+- Prices are accepted as `BigDecimal` rupees and stored as `long` paise via `Paise.ofRupees`; >2 decimals returns 400
+  `INVALID_PRICE`, and durations not in 5–480 step 5 return 400 `INVALID_DURATION`. List returns active services first,
+  then sorted by name.
+- Added `CatalogService.findActiveForSalon(salonId, ids)` for staff-service linking and week-2 bookings (returns 404
+  if any id is missing, inactive or belongs to another salon).
+- Verified: 74 backend tests green (`CatalogServiceTest` 4 unit, `OwnerCatalogIT` 7 integration); `catalog` combined
+  line coverage 97.9%.
+
+### 2026-12-08: Task 6 done: owner salon settings (FR2)
+- Added `GET /api/owner/salon` and `PUT /api/owner/salon` (`OwnerSalonController`, `SalonSettingsService`,
+  `SalonSettings`, `Salon.updateSettings`) reading the salon id strictly from `TenantContext.salonId()`.
+- Slug, timezone, salon id and status are excluded from `SalonSettings`; extra JSON fields (`salonId`, `slug`,
+  `status`) are ignored without changing the database row. Invalid `slotStepMin` (outside `{5, 10, 15, 20, 30}`)
+  returns 400 `INVALID_SLOT_STEP`.
+- Added `SalonSettingsService.timezone(UUID)` so other modules read the salon's `ZoneId` through the `salon` service.
+- Updated `AuthIT.ownerGetsOwnerRoleButNotAdminAccess` to probe `/api/owner/no-such-page` now that `/api/owner/salon`
+  is mapped.
+- Verified: 63 backend tests green (`OwnerSalonIT` 7 integration); `salon` combined line coverage 98.1%.
+
 ### 2026-12-08: Task 5 done: salon setup by the platform admin (FR1)
 - `POST /api/admin/salons` creates the salon, the owner's login (temporary password shown once) and the
   `salon_member` link in one transaction. Duplicate link → 409 `SLUG_TAKEN`, used email → 409 `EMAIL_TAKEN`,

@@ -1,8 +1,10 @@
 # Testing: SalonDesk
 
-Status 2026-12-08: 56 tests green (15 unit: `SalonDeskPropertiesTest` 3, `PaiseTest` 6, `LoginRateLimiterTest` 4,
-`TenantContextTest` 2; 41 integration: `HealthIT` 2, `SchemaIT` 9, `GlobalExceptionHandlerIT` 6, `AuthIT` 14,
-`LoginFlowIT` 2, `AdminSalonIT` 8).
+Status 2026-12-09: 90 backend tests green (26 unit: `SalonDeskPropertiesTest` 3, `PaiseTest` 6, `LoginRateLimiterTest` 4,
+`TenantContextTest` 2, `CatalogServiceTest` 4, `ScheduleValidatorTest` 7; 64 integration: `HealthIT` 2, `SchemaIT` 9,
+`GlobalExceptionHandlerIT` 6, `AuthIT` 14, `LoginFlowIT` 2, `AdminSalonIT` 8, `OwnerSalonIT` 8,
+`OwnerCatalogIT` 7, `OwnerStaffIT` 8) and 9 frontend tests green (`format.test.ts` 3, `LoginPage.test.tsx` 2,
+`ServicesPage.test.tsx` 2, `App.test.tsx` 2).
 Docker Desktop must be running for `*IT` tests; the first run pulls `postgres:16-alpine` (about 2 min).
 
 ## Stack

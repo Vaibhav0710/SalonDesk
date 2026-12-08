@@ -86,6 +86,17 @@ Coverage reports: `backend/target/site/jacoco` (unit) and `backend/target/site/j
 
 The app refuses to start if a required setting is missing and tells you which one.
 
+**Frontend**
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Run the frontend tests with `npm test`. The dev server listens on http://localhost:5173 and proxies `/api` to
+http://localhost:8095.
+
 ## Project structure
 
 ```
@@ -117,7 +128,7 @@ docs/                   product, architecture, database, security, design, style
 | Product, architecture and project docs | ✅ Done |
 | Backend skeleton: config that fails fast, health check, test setup | ✅ Done |
 | Database schema with no-double-booking constraint | ✅ Done |
-| Login, salon setup, services, staff schedules | ⏳ Next (week 1) |
+| Login, salon setup, services, staff schedules | ✅ Done |
 | Availability engine, booking API, public booking page | Planned (week 2) |
 | Owner calendar, WhatsApp buttons, reports | Planned (week 3) |
 | Deployment and demo salon | Planned (week 4) |
