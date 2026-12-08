@@ -44,6 +44,17 @@ constraints and range types; India Digital Personal Data Protection Act 2023.
 
 ## Part 2: Log (newest first)
 
+### 2026-12-08: Task 3 done: money type, error responses, clock
+- `Paise` record: money is whole paise, never negative; `ofRupees("1.234")` is refused instead of rounded.
+- One `GlobalExceptionHandler`: every error is `{ "code", "message" }`. Only messages written for users are sent;
+  anything unexpected is logged and answered with "Something went wrong." (tested: an exception text containing
+  "password" never reaches the response).
+- Decision: Spring's own errors (unknown path, wrong method) keep their real status code instead of becoming 500,
+  so a missing page is still a 404.
+- One `Clock` bean (UTC) is the only source of "now", so later booking rules can be tested at a fixed time.
+- `.gitattributes` added so files keep LF line endings and the CRLF warnings stop.
+- Verified: 26 tests green (`PaiseTest` 6, `GlobalExceptionHandlerIT` 6, earlier 14).
+
 ### 2026-12-08: Task 2 done: database schema
 - `V1__core_schema.sql`: all 11 tables from DATABASE.md, CHECK rules for phone, slug, price, duration and
   statuses, and the `booking_no_overlap` exclusion constraint (`btree_gist`).

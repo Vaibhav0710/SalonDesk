@@ -1,6 +1,7 @@
 # Testing: SalonDesk
 
-Status 2026-12-08: 14 tests green (3 unit; 11 integration: `HealthIT` 2, `SchemaIT` 9).
+Status 2026-12-08: 26 tests green (9 unit: `SalonDeskPropertiesTest` 3, `PaiseTest` 6; 17 integration: `HealthIT` 2,
+`SchemaIT` 9, `GlobalExceptionHandlerIT` 6).
 Docker Desktop must be running for `*IT` tests; the first run pulls `postgres:16-alpine` (about 2 min).
 
 ## Stack
