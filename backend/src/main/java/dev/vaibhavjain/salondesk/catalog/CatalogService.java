@@ -42,6 +42,13 @@ public class CatalogService {
     }
 
     @Transactional(readOnly = true)
+    public List<ServiceResponse> listActive(UUID salonId) {
+        return services.findBySalonIdAndActiveTrueOrderByNameAsc(salonId).stream()
+                .map(CatalogService::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public ServiceResponse get(UUID salonId, UUID serviceId) {
         return toResponse(loadOwned(salonId, serviceId));
     }

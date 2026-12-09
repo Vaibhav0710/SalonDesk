@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.vaibhavjain.salondesk.platform.error.ApiException;
 import dev.vaibhavjain.salondesk.platform.error.NotFoundException;
+import dev.vaibhavjain.salondesk.salon.dto.SalonBookingConfig;
 import dev.vaibhavjain.salondesk.salon.dto.SalonSettings;
 
 /** Reads and updates a salon's profile and booking settings (FR2). */
@@ -36,6 +37,22 @@ public class SalonSettingsService {
     @Transactional(readOnly = true)
     public ZoneId timezone(UUID salonId) {
         return ZoneId.of(loadSalon(salonId).getTimezone());
+    }
+
+    /** Returns the salon's timezone and booking rules in one query. */
+    @Transactional(readOnly = true)
+    public SalonBookingConfig bookingConfig(UUID salonId) {
+        Salon salon = loadSalon(salonId);
+        return new SalonBookingConfig(
+                salon.getName(),
+                salon.getPhone(),
+                salon.getAddress(),
+                ZoneId.of(salon.getTimezone()),
+                salon.getSlotStepMin(),
+                salon.getBookingWindowDays(),
+                salon.getMinNoticeMin(),
+                salon.isAutoConfirm(),
+                salon.getPendingExpiryMin());
     }
 
     @Transactional

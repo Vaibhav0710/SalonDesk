@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.vaibhavjain.salondesk.catalog.CatalogService;
 import dev.vaibhavjain.salondesk.catalog.ServiceItem;
+import dev.vaibhavjain.salondesk.catalog.dto.ServiceResponse;
 import dev.vaibhavjain.salondesk.platform.auth.AccountService;
 import dev.vaibhavjain.salondesk.platform.auth.AccountService.NewAccount;
 import dev.vaibhavjain.salondesk.platform.error.ApiException;
@@ -27,6 +28,8 @@ import dev.vaibhavjain.salondesk.platform.tenant.SalonMember;
 import dev.vaibhavjain.salondesk.platform.tenant.SalonMemberRepository;
 import dev.vaibhavjain.salondesk.salon.SalonSettingsService;
 import dev.vaibhavjain.salondesk.staff.dto.HoursBlock;
+import dev.vaibhavjain.salondesk.staff.dto.PublicStylist;
+import dev.vaibhavjain.salondesk.staff.dto.StaffCandidate;
 import dev.vaibhavjain.salondesk.staff.dto.StaffLoginRequest;
 import dev.vaibhavjain.salondesk.staff.dto.StaffLoginResponse;
 import dev.vaibhavjain.salondesk.staff.dto.StaffRequest;
@@ -194,6 +197,30 @@ public class StaffService {
         return new StaffLoginResponse(account.email(), account.temporaryPassword());
     }
 
+    /** Active stylists for the public booking page, with only active service ids linked. */
+    @Transactional(readOnly = true)
+    public List<PublicStylist> activeStylistsForBooking(UUID salonId) {
+        List<Staff> activeStaff = staffRepo.findBySalonIdAndActiveTrueOrderByDisplayOrderAscNameAsc(salonId);
+        if (activeStaff.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> activeServiceIds = catalog.listActive(salonId).stream()
+                .map(ServiceResponse::id)
+                .collect(Collectors.toSet());
+        List<UUID> staffIds = activeStaff.stream().map(Staff::getId).toList();
+        Map<UUID, List<UUID>> servicesByStaff = staffServices.findByStaffIdIn(staffIds).stream()
+                .filter(link -> activeServiceIds.contains(link.getServiceId()))
+                .collect(Collectors.groupingBy(
+                        StaffServiceLink::getStaffId,
+                        Collectors.mapping(StaffServiceLink::getServiceId, Collectors.toList())));
+        return activeStaff.stream()
+                .map(s -> new PublicStylist(
+                        s.getId(),
+                        s.getName(),
+                        servicesByStaff.getOrDefault(s.getId(), List.of())))
+                .toList();
+    }
+
     /** Weekly working-hour blocks for availability calculation (week 2). */
     @Transactional(readOnly = true)
     public List<HoursBlock> weeklyHours(UUID staffId) {
@@ -219,6 +246,63 @@ public class StaffService {
         }
         Set<UUID> distinct = Set.copyOf(serviceIds);
         return staffServices.countByStaffIdAndServiceIdIn(staffId, distinct) == distinct.size();
+    }
+
+    /** Loads one active stylist in {@code salonId}, or throws 404 if missing, inactive, or another salon's. */
+    @Transactional(readOnly = true)
+    public StaffCandidate activeCandidate(UUID salonId, UUID staffId) {
+        Staff staff = staffRepo.findByIdAndSalonIdAndActiveTrue(staffId, salonId)
+                .orElseThrow(() -> new NotFoundException("Staff"));
+        return new StaffCandidate(staff.getId(), staff.getName(), staff.getDisplayOrder());
+    }
+
+    /**
+     * Locks an active stylist's row until the surrounding transaction ends, so two bookings for the
+     * same stylist are checked and saved one after the other instead of racing.
+     */
+    @Transactional
+    public void lockForBooking(UUID salonId, UUID staffId) {
+        staffRepo.lockActive(staffId, salonId).orElseThrow(() -> new NotFoundException("Staff"));
+    }
+
+    /** Returns a stylist's display name (even if later deactivated) for existing booking views. */
+    @Transactional(readOnly = true)
+    public String stylistName(UUID salonId, UUID staffId) {
+        return loadOwned(salonId, staffId).getName();
+    }
+
+    /** Active stylists in {@code salonId} who can do every service in {@code serviceIds}, ordered by display order. */
+    @Transactional(readOnly = true)
+    public List<StaffCandidate> qualifiedStylists(UUID salonId, Collection<UUID> serviceIds) {
+        if (serviceIds == null || serviceIds.isEmpty() || serviceIds.stream().anyMatch(Objects::isNull)) {
+            return List.of();
+        }
+        Set<UUID> distinct = Set.copyOf(serviceIds);
+        return staffRepo.findQualifiedActive(salonId, distinct, distinct.size()).stream()
+                .map(s -> new StaffCandidate(s.getId(), s.getName(), s.getDisplayOrder()))
+                .toList();
+    }
+
+    /** Batch weekly working-hour blocks for one day of week (1=Mon..7=Sun) across all candidate stylists. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<HoursBlock>> weeklyHoursForAll(Collection<UUID> staffIds, int dayOfWeek) {
+        if (staffIds == null || staffIds.isEmpty()) {
+            return Map.of();
+        }
+        return workingHours.findByStaffIdInAndDayOfWeekOrderByStartTimeAsc(staffIds, dayOfWeek).stream()
+                .collect(Collectors.groupingBy(
+                        WorkingHours::getStaffId,
+                        Collectors.mapping(StaffService::toHoursBlock, Collectors.toList())));
+    }
+
+    /** Batch time-off entries overlapping {@code [from, to)} across all candidate stylists. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<TimeOff>> timeOffForAll(Collection<UUID> staffIds, Instant from, Instant to) {
+        if (staffIds == null || staffIds.isEmpty()) {
+            return Map.of();
+        }
+        return timeOffs.findByStaffIdInAndEndsAtAfterAndStartsAtBeforeOrderByStartsAtAsc(staffIds, from, to).stream()
+                .collect(Collectors.groupingBy(TimeOff::getStaffId));
     }
 
     private Staff loadOwned(UUID salonId, UUID staffId) {

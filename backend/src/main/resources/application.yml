@@ -47,3 +47,5 @@ salondesk:
   admin-email: ${SALONDESK_ADMIN_EMAIL:}
   admin-initial-password: ${SALONDESK_ADMIN_INITIAL_PASSWORD:}
   allowed-origins: ${SALONDESK_ALLOWED_ORIGINS:}
+  jobs:
+    enabled: true

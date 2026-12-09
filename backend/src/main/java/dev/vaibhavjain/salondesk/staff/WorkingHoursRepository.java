@@ -12,5 +12,7 @@ public interface WorkingHoursRepository extends JpaRepository<WorkingHours, UUID
 
     List<WorkingHours> findByStaffIdInOrderByDayOfWeekAscStartTimeAsc(Collection<UUID> staffIds);
 
+    List<WorkingHours> findByStaffIdInAndDayOfWeekOrderByStartTimeAsc(Collection<UUID> staffIds, int dayOfWeek);
+
     void deleteByStaffId(UUID staffId);
 }

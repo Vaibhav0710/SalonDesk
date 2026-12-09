@@ -11,6 +11,8 @@ public interface ServiceItemRepository extends JpaRepository<ServiceItem, UUID> 
 
     List<ServiceItem> findBySalonIdOrderByActiveDescNameAsc(UUID salonId);
 
+    List<ServiceItem> findBySalonIdAndActiveTrueOrderByNameAsc(UUID salonId);
+
     Optional<ServiceItem> findByIdAndSalonId(UUID id, UUID salonId);
 
     List<ServiceItem> findBySalonIdAndIdInAndActiveTrue(UUID salonId, Collection<UUID> ids);
