@@ -43,8 +43,8 @@ Not in v1: online payments, automatic SMS/WhatsApp sending, other languages. See
 |---|---|
 | Backend | Java 21, Spring Boot 4.2, Spring Data JPA, Flyway, Bean Validation |
 | Database | PostgreSQL 16+ |
-| Frontend | React + Vite + TypeScript (planned) |
-| Tests | JUnit 5, AssertJ, Spring Boot Test, MockMvc, Testcontainers, JaCoCo |
+| Frontend | React + Vite + TypeScript, TanStack Query, React Router |
+| Tests | JUnit 5, AssertJ, Spring Boot Test, MockMvc, JaCoCo; Vitest, Testing Library, MSW |
 
 One Spring Boot application (a modular monolith), not microservices: cheaper to host and simpler to run for small
 businesses, while modules stay clearly separated inside the code. The reasons for each choice are in
@@ -52,8 +52,8 @@ businesses, while modules stay clearly separated inside the code. The reasons fo
 
 ## Getting started
 
-**You need:** Java 21, Maven 3.9+, Docker (the tests start a real PostgreSQL in a container) and, to run the app,
-a PostgreSQL 16+ database.
+**You need:** Java 21, Maven 3.9+ and PostgreSQL 16+ with two databases: one for the app and an empty one whose name
+ends in `_test` for the integration tests (set `SALONDESK_TEST_DB_URL` in `backend/.env`; the tests empty every table).
 
 **Run the tests**
 
@@ -103,7 +103,7 @@ http://localhost:8095.
 backend/                Spring Boot app (package dev.vaibhavjain.salondesk)
   platform/             shared basics: config, auth, errors, money (no salon logic)
   salon/ staff/ catalog/ customer/ availability/ booking/ notify/ report/   feature modules (being built)
-frontend/               React web app (planned)
+frontend/               React web app (owner screens and public booking page)
 docs/                   product, architecture, database, security, design, style and testing docs
 ```
 
@@ -129,7 +129,7 @@ docs/                   product, architecture, database, security, design, style
 | Backend skeleton: config that fails fast, health check, test setup | ✅ Done |
 | Database schema with no-double-booking constraint | ✅ Done |
 | Login, salon setup, services, staff schedules | ✅ Done |
-| Availability engine, booking API, public booking page | Planned (week 2) |
+| Availability engine, booking API, public booking page, owner staff screen (services, shifts, breaks, leave) | ✅ Done (week 2) |
 | Owner calendar, WhatsApp buttons, reports | Planned (week 3) |
 | Deployment and demo salon | Planned (week 4) |
 

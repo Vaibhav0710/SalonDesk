@@ -34,18 +34,30 @@ Rule: modules talk through their service classes, never through another module's
 ## Main data flows
 
 **Online booking**
-1. SPA calls `GET /api/public/salons/{slug}/availability?services=..&staff=..&date=..`.
-2. `availability` loads working hours, time off and active bookings for that day and returns free start times.
-3. Customer submits `POST /api/public/salons/{slug}/bookings` with service ids, staff id (or none = any), start
-   time, name, phone.
-4. `booking` (one transaction): rate-limit check → reload services from DB (price, duration) → check staff does all
-   services → check slot is inside working hours and notice/window rules → upsert customer → insert booking.
-5. Postgres exclusion constraint rejects an overlap that slipped past step 4 (two requests at the same moment);
-   the app maps it to `409 Slot just taken`.
-6. Response gives the booking summary and a one-time manage token (only its hash is stored).
+1. SPA calls `GET /api/public/salons/{slug}` (`PublicSalonService`: active services and active stylists with active
+   service ids only) and `GET /api/public/salons/{slug}/availability?services=..&staff=..&date=..`.
+2. `AvailabilityService` loads salon config, services, qualified active stylists, weekly hours, time off and active
+   bookings (`CONFIRMED`, or `PENDING` with `expires_at > now`) in constant O(1) batch queries, then runs
+   `SlotCalculator` aligned to the slot step from local midnight. "Any available" orders free stylists per slot by
+   fewest active bookings that day, then `display_order`, then name.
+3. Customer submits `POST /api/public/salons/{slug}/bookings` with service ids, staff id (or none = any), date, time,
+   name, phone.
+4. `BookingService.createOnline` (one transaction): resolves active salon and services from DB (price and duration
+   never taken from request) → checks blocked phone (`403 PHONE_BLOCKED`) and 2-active-upcoming-booking limit
+   (`409 TOO_MANY_BOOKINGS`) → checks `AvailabilityService` for that exact slot and picks the stylist (never swapping a
+   chosen one) → locks that stylist's row (`StaffService.lockForBooking`, `SELECT ... FOR UPDATE`) and checks the
+   slot again (`409 SLOT_TAKEN`), so bookings for one stylist run one at a time → expires overdue `PENDING` rows for that stylist → `CustomerService.findOrCreate` → inserts
+   `booking` (`CONFIRMED` or `PENDING` with `expires_at`) and `booking_item` snapshots → `saveAndFlush`.
+5. Postgres exclusion constraint `booking_no_overlap` is the last guard against any overlap (for example a future
+   code path that skips the lock); `BookingService` maps that violation to `409 SLOT_TAKEN`. Without the lock in
+   step 4, two same-moment inserts deadlock on this constraint and one request fails with a 500.
+6. Response gives the booking summary and a one-time 32-byte manage token (`ManageTokens`); only its SHA-256 hex hash
+   is stored (`booking.manage_token_hash`). `GET /api/public/bookings/{token}` and `POST .../cancel` look up by hash.
 
-**Expiry:** a `@Scheduled` job each minute sets `PENDING` bookings past `expires_at` to `EXPIRED`. Booking creation
-also expires stale pending rows for that stylist inside its own transaction, so a late job never blocks a slot.
+**Expiry:** `PendingExpiryJob` (`@Scheduled(fixedDelayString = "PT1M")`, enabled when `salondesk.jobs.enabled=true`)
+calls `BookingService.expireOverdue(clock.instant())`, marking `PENDING` rows with `expires_at <= now` as `EXPIRED`.
+Booking creation also expires stale pending rows for the target stylist inside its own transaction so a late job never
+blocks a slot.
 
 **Owner actions:** `/api/owner/**` endpoints read the salon id from the session (`TenantContext`), load the booking
 with `WHERE id = ? AND salon_id = ?`, check the allowed status change, save.
@@ -57,7 +69,7 @@ with `WHERE id = ? AND salon_id = ?`, check the allowed status change, save.
 | Backend | Java 21, Spring Boot 4.2.0 (Spring Framework 7; latest GA on 2026-12-08), Spring Web MVC, Spring Security 7.2, Spring Session JDBC, Spring Data JPA, Bean Validation, Flyway. The login rate limit is a small in-memory class (no extra library) |
 | Database | PostgreSQL 16+ (local dev: Postgres 18; hosted: Neon or Supabase Postgres) with `btree_gist` |
 | Frontend | React 18 + Vite + TypeScript, React Router, TanStack Query, plain CSS with design tokens |
-| Tests | JUnit 5, AssertJ, Mockito, Spring Boot Test, Testcontainers 2 (`postgres:16-alpine`), JaCoCo 0.8.16; Vitest + Testing Library |
+| Tests | JUnit 5, AssertJ, Mockito, Spring Boot Test on a local Postgres test database, JaCoCo 0.8.16; Vitest + Testing Library |
 | Hosting | SPA on Cloudflare Pages (free tier allows commercial use); backend on an Oracle free VM or a small paid host; managed Postgres |
 
 ## Folder structure (planned)

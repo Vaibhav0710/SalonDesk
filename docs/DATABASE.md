@@ -12,7 +12,9 @@ Date: 2026-12-08 · Status: V1 (core schema) and V2 (sessions) written and appli
   Set up 2026-12-08; migrations V1 and V2 applied.
 - Hosted (from week 4): Neon or Supabase Postgres. Both support the `btree_gist` extension we need.
 - Connection comes only from env vars: `SALONDESK_DB_URL`, `SALONDESK_DB_USER`, `SALONDESK_DB_PASSWORD`.
-- Tests use a throwaway Postgres container (Testcontainers), never the dev database.
+- Tests use a separate local database, `salondesk_test` (schema `salondesk`, owned by `salondesk_app`), set by
+  `SALONDESK_TEST_DB_URL`. Tests empty every table, so `PostgresIT` refuses to run unless the database name ends in
+  `_test`; the dev database is never touched.
 
 ## Conventions
 

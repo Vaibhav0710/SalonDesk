@@ -12,7 +12,7 @@ for a non-obvious "why". If code needs a long explanation, simplify it instead.
 **Naming**
 - Packages by feature: `dev.vaibhavjain.salondesk.booking`, not by layer.
 - Classes: `BookingService`, `BookingController`, `BookingRepository`, `CreateBookingRequest`, `BookingResponse`.
-- Tests: `<Class>Test` (unit), `<Class>IT` (integration, Spring context + Testcontainers).
+- Tests: `<Class>Test` (unit), `<Class>IT` (integration, Spring context + the local Postgres test database).
 
 **Structure inside a module**
 ```

@@ -44,6 +44,97 @@ constraints and range types; India Digital Personal Data Protection Act 2023.
 
 ## Part 2: Log (newest first)
 
+### 2026-12-10: Week 2 reviewed: booking race fixed, tests moved to local Postgres
+
+- **Incident: same-moment bookings deadlocked.** The race test (never run while it was built) failed on first run:
+  two inserts for one stylist checked the `booking_no_overlap` exclusion constraint against each other's unfinished
+  row and Postgres killed one with "deadlock detected". No double booking got through, but the loser got a 500.
+  **Fix:** `BookingService.createOnline` picks the stylist, locks that stylist's row (`StaffService.lockForBooking`,
+  `SELECT ... FOR UPDATE`), then checks the slot again; the second request waits and gets a clean 409 `SLOT_TAKEN`.
+  The exclusion constraint stays as the last guard. Verified with 15 races (3 runs x 5), no deadlocks.
+- **Bug:** the same service listed twice (`[haircut, haircut]`) doubled time and price. Now 400 `INVALID_SERVICES`.
+- **Test bug:** `dateAfterWindowReturnsEmptyAndLastWindowDayHasSlots` set Wednesday and Thursday hours in two
+  `PUT /hours` calls; the second replaced the first. Now one call.
+- **Decision: integration tests use local Postgres, not Docker.** Testcontainers removed; tests read
+  `SALONDESK_TEST_DB_URL` (database `salondesk_test`). Because tests empty every table, `PostgresIT` refuses to run
+  unless the database name ends in `_test`, so a config slip can never wipe the dev database.
+- **Result:** 133 backend tests (34 unit + 99 IT) and 22 frontend tests green; integration coverage availability
+  95.8%, booking 83.9%, customer 86.4%. Real-app check at 360 px on the local dev database: only stylists linked to a
+  service are offered (Facial → Priya only), no slots in the 13:00-14:00 break, booking stored with only the token
+  hash, slot disappears and comes back after cancel.
+- **Lesson:** a concurrency test that has never run proves nothing; run it before calling a race handled.
+
+### 2026-12-10: Task 15 done: owner staff screen (services, shifts, breaks, leave)
+- Added `frontend/src/lib/shifts.ts` (`shiftsToBlocks`, `blocksToShifts`, `validateShift`, `summarizeSchedule`) as pure
+  functions so breaks stay a UI concept over the backend's flat `working_hours` blocks, normalizing `HH:mm:ss`
+  responses from `/api/owner/staff`.
+- Built `/app/staff` (`StaffListPage`), `/app/staff/new` and `/app/staff/:id` (`StaffEditPage` composed of
+  `StaffDetailsCard`, `StaffServicesCard`, `StaffShiftsCard`, `StaffLeaveCard`), plus shared `OwnerNav` (`Services` |
+  `Staff` + `Sign out`) added to `ServicesPage` and all staff screens.
+- Verified: 22 frontend tests pass (`shifts.test.ts` 4, `StaffEditPage.test.tsx` 3), `tsc -b && vite build` clean,
+  `oxlint` 0 warnings and 0 errors.
+
+### 2026-12-10: Task 14 done: public booking web flow and manage page
+- Added `frontend/src/api/publicBooking.ts` (TanStack Query hooks over `apiFetch` for CSRF) and public routes
+  `/s/:slug` (`BookingFlowPage` with per-step components `ServiceStep`, `StylistStep`, `DayStep`, `TimeStep`,
+  `DetailsStep`, `DoneStep`) and `/b/:token` (`ManageBookingPage` with `StatusBadge`).
+- Extended `lib/format.ts` with `formatDay` (`"Tue 15 Dec"`), `formatDuration` (`"1 h 15 min"`), `formatClockTime`,
+  `salonTodayIso`, and `addDaysIso`. On `409 SLOT_TAKEN`, submit returns to the time step, shows the server message,
+  and refetches availability; "Any available" omits `staffId`.
+- Verified: 15 frontend tests pass (`format.test.ts` 5, `BookingFlowPage.test.tsx` 2, `ManageBookingPage.test.tsx` 2),
+  `tsc -b && vite build` and `oxlint` clean.
+
+### 2026-12-10: Task 13 done: manage link and pending expiry
+- Added `BookingView`, `PublicManageController` (`GET /api/public/bookings/{token}` and `POST .../cancel`), and
+  `BookingService.view`, `cancelByCustomer`, and `expireOverdue`. Cancellation status and notice checks share one
+  helper (`cancelRejection`) so `canCancel` and `POST /cancel` stay identical.
+- Added `PendingExpiryJob` (`@Scheduled(fixedDelayString = "PT1M")`) gated on `salondesk.jobs.enabled` (default
+  `true` in `application.yml`, `false` in `PostgresIT`), with `@EnableScheduling` on `SalonDeskApplication`.
+- Added `ManageBookingIT` (6 tests) and `PendingExpiryIT` (1 test); both compile cleanly.
+
+### 2026-12-10: Task 12 done: customers and online booking with clash protection
+- Added `customer/` (`Customer`, `CustomerRepository`, `CustomerService`) and `booking/` write path (`BookingItem`,
+  `BookingItemRepository`, `ManageTokens`, `BookingService.createOnline`, `PublicBookingController`).
+- Enforced server-side pricing/durations, `403 PHONE_BLOCKED`, `409 TOO_MANY_BOOKINGS` (max 2 active upcoming),
+  `409 SLOT_TAKEN` without swapping a chosen stylist, expiring overdue `PENDING` rows for the chosen stylist before
+  insert, and catching `booking_no_overlap` violations to return `409 SLOT_TAKEN`. Only SHA-256 token hashes are stored.
+- Verified: `ManageTokensTest` (2/2) passes; `OnlineBookingIT` (13 tests) and `ConcurrentBookingIT` (5-attempt
+  `CountDownLatch` race test) compile cleanly.
+
+### 2026-12-10: Task 11 done: availability engine and public free slots
+- Added `booking/` read side (`Booking`, `BookingStatus`, `BookingSource`, `BookingRepository`, `BusyTimeService`) and
+  `availability/` (`SlotCalculator`, `AvailabilityService`, `PublicAvailabilityController`, `AvailabilityResponse`,
+  `FreeSlot`). Added `SalonBookingConfig` and batch methods on `StaffService` so slot calculation stays O(1) queries
+  regardless of stylist count.
+- `SlotCalculator` aligns starts to `stepMinutes` from local midnight, handles multi-service blocks across breaks,
+  enforces `earliestStart` (`now + minNoticeMin`), and allows touching intervals.
+- Also added `MethodArgumentTypeMismatchException` handling to `GlobalExceptionHandler` so invalid `date` or
+  `services` query params return `400 VALIDATION_FAILED`.
+- Verified: `SlotCalculatorTest` (6/6) passes (91.7% unit line coverage on `SlotCalculator`); `AvailabilityIT`
+  (8 tests) compiles cleanly.
+
+### 2026-12-10: Task 10 done: test clock and public salon page API
+- Added `TestClockConfig` (`@Primary MutableClock` defaulting to Monday `2026-12-14T03:30:00Z`, 09:00 IST),
+  `MutableClock.setInstant`, and reset in `PostgresIT.resetDatabase()`.
+- Added `PublicSalonService`, `PublicSalonController` (`GET /api/public/salons/{slug}`), `PublicSalonResponse`,
+  `CatalogService.listActive`, and `StaffService.activeStylistsForBooking` (`PublicStylist`, active stylists and
+  active services only, no phone numbers). Unknown and `SUSPENDED` salons both return 404.
+- Added `PublicSalonIT` (5 tests); compiles cleanly.
+
+### 2026-12-09: Week-2 plan written (public booking)
+- Plan: `docs/plans/2026-12-09-week2-plan.md`, Tasks 10–15: test clock + public salon API, availability engine,
+  online booking with clash protection, manage link + pending expiry, public booking web flow, owner staff screen.
+- Decision: "any available stylist" goes to the free stylist with the fewest active bookings that day (ties by
+  display order), so online work is spread fairly. Rejected: always the first stylist in order.
+- Decision: v1 spam protection is at most 2 active upcoming bookings per phone per salon plus blocked phones; no OTP
+  (SMS costs money and needs DLT registration in India). The per-IP limit waits for deployment, where the proxy's
+  real client IP is known.
+- Decision (Vaibhav): the owner decides which stylist does which service, and sets shifts, breaks and leave, from
+  an owner Staff screen (added as Task 15). "Female-only" services are handled by linking them only to female
+  stylists; no customer gender question in v1. Breaks are stored as gaps between working blocks (no new table).
+- Decision: a fixed test clock (Monday 2026-12-14 09:00 IST) for every integration test, so slot and notice rules
+  are tested at exact times instead of the real date.
+
 ### 2026-12-09: Review of Tasks 6–9 and end-to-end check
 - Tasks 6–9 were built from a written brief and reviewed before commit: no protected file or security setting was
   changed, no test was removed or skipped, every owner endpoint loads data by both its id and the session's salon id

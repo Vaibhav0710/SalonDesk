@@ -37,7 +37,13 @@ Date: 2026-12-08 · Status: login, sessions, CSRF, roles and login rate limit bu
 - New owner (and later staff) logins get a 14-character random temporary password (`SecureRandom`, no look-alike
   characters). It is shown once in the API response for the admin to hand over, stored only as a BCrypt hash, and
   must be changed at first login.
-- Customers have no accounts. Their manage link carries a random 32-byte token; only its SHA-256 hash is stored.
+- Customers have no accounts. Their manage link carries a random 32-byte `SecureRandom` Base64-URL token (43 chars)
+  returned once on booking creation; only its lower-case SHA-256 hex digest is stored in `booking.manage_token_hash`,
+  and manage endpoints look up bookings exclusively by that hash.
+- Online booking phone limits (built in Task 12): a blocked customer (`customer.blocked = true`) is refused with
+  `403 PHONE_BLOCKED`, and a phone with 2 active upcoming bookings (`CONFIRMED`, or `PENDING` with `expires_at > now`,
+  and `ends_at > now`) at that salon is refused with `409 TOO_MANY_BOOKINGS`. The per-IP limit for `/api/public/**`
+  is still open and will be added with deployment (when forwarded client IPs are configured).
 
 ## Authorization
 
