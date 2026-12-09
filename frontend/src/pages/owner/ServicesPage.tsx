@@ -1,6 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { useLogout } from "../../api/auth";
 import { ApiError } from "../../api/client";
 import {
   useActivateService,
@@ -11,6 +9,7 @@ import {
   type ServiceResponse,
 } from "../../api/services";
 import { formatRupees } from "../../lib/format";
+import { OwnerNav } from "./OwnerNav";
 import styles from "./owner.module.css";
 
 interface ServiceFormState {
@@ -28,8 +27,6 @@ const EMPTY_FORM: ServiceFormState = {
 };
 
 export function ServicesPage() {
-  const navigate = useNavigate();
-  const logout = useLogout();
   const servicesQuery = useServices();
   const createService = useCreateService();
   const updateService = useUpdateService();
@@ -96,16 +93,13 @@ export function ServicesPage() {
     }
   };
 
-  const handleLogout = async () => {
-    await logout.mutateAsync();
-    navigate("/app/login", { replace: true });
-  };
-
   const saving = createService.isPending || updateService.isPending;
 
   return (
     <main className={styles.page}>
       <div className={styles.container}>
+        <OwnerNav active="services" />
+
         <header className={styles.header}>
           <div>
             <p className={styles.brand}>SalonDesk</p>
@@ -121,14 +115,6 @@ export function ServicesPage() {
                 Add service
               </button>
             )}
-            <button
-              type="button"
-              className={styles.buttonSecondary}
-              onClick={handleLogout}
-              disabled={logout.isPending}
-            >
-              Sign out
-            </button>
           </div>
         </header>
 

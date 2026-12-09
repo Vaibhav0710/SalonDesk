@@ -11,6 +11,10 @@ import { useMe } from "./api/auth";
 import { ChangePasswordPage } from "./pages/owner/ChangePasswordPage";
 import { LoginPage } from "./pages/owner/LoginPage";
 import { ServicesPage } from "./pages/owner/ServicesPage";
+import { StaffEditPage } from "./pages/owner/StaffEditPage";
+import { StaffListPage } from "./pages/owner/StaffListPage";
+import { BookingFlowPage } from "./pages/public/BookingFlowPage";
+import { ManageBookingPage } from "./pages/public/ManageBookingPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -67,6 +71,8 @@ function LoginRoute() {
 export function AppRoutes() {
   return (
     <Routes>
+      <Route path="/s/:slug" element={<BookingFlowPage />} />
+      <Route path="/b/:token" element={<ManageBookingPage />} />
       <Route path="/app/login" element={<LoginRoute />} />
       <Route
         path="/app/password"
@@ -81,6 +87,30 @@ export function AppRoutes() {
         element={
           <RequireAuth>
             <ServicesPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/app/staff"
+        element={
+          <RequireAuth>
+            <StaffListPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/app/staff/new"
+        element={
+          <RequireAuth>
+            <StaffEditPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/app/staff/:id"
+        element={
+          <RequireAuth>
+            <StaffEditPage />
           </RequireAuth>
         }
       />
